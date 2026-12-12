@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"
+     viewBox="0 0 256 256" role="img" aria-label="UPP GUI">
+  <rect x="8" y="8" width="240" height="240" rx="54" fill="#15191f"/>
+  <rect x="30" y="30" width="196" height="196" rx="40" fill="#e0342b"/>
+  <path d="M78 62 V148 a50 50 0 0 0 100 0 V62"
+        fill="none" stroke="#ffffff" stroke-width="26"
+        stroke-linecap="round"/>
+</svg>

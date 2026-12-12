@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=UPP GUI
+GenericName=AMD Radeon PowerPlay editor
+Comment=Tune Radeon voltages, clocks, power limits and PowerPlay table
+Exec=upp-gui %U
+TryExec=upp-gui
+Icon=upp-gui
+Terminal=false
+Categories=System;HardwareSettings;
+StartupWMClass=upp-gui
+Keywords=amd;radeon;gpu;undervolt;overclock;powerplay;upp;
