@@ -6,7 +6,7 @@ that makes the useful Radeon PowerPlay table fields editable without typing
 
 Built and tested on:
 
-- CachyOS, kernel `7.3.8-1-cachyos`
+- CachyOS (Arch)
 - AMD Radeon RX 6700 XT (Navi 22)
 - AMD Radeon RX 5700 XT (Navi 10)
 - PyQt6 6.12, UPP (bundled + system copy)
