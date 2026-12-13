@@ -4,6 +4,15 @@ A small Qt front-end for [UPP (Uplift Power Play)](https://github.com/sibradzic/
 that makes the useful Radeon PowerPlay table fields editable without typing
 `upp` commands by hand.
 
+<img width="1210" height="1038" alt="image" src="https://github.com/user-attachments/assets/f7b0dc1d-bc3c-4b57-8e68-c7390b385902" />
+Powerplay table on RX 6700 XT.
+
+<img width="1210" height="1038" alt="image" src="https://github.com/user-attachments/assets/8e589d74-f72c-4685-a28e-8bedfb739aaa" />
+
+<img width="1210" height="1124" alt="image" src="https://github.com/user-attachments/assets/c21c4a75-0d4e-415d-ba54-1a0bfe99165a" />
+
+Profile / Startup tab on RX 6700 XT, with a saved profile for RX 5700 XT.
+
 Built and tested on:
 
 - CachyOS (Arch)
@@ -344,6 +353,10 @@ The **Theme** selector in the top bar has three base palettes - Light, Dark
 and pure-black AMOLED Black - each with a neutral, AMD, NVIDIA or Intel accent
 colour (twelve combinations). The selection is cosmetic and is stored in
 `~/.local/share/upp-gui/settings.json`.
+<img width="1210" height="1124" alt="image" src="https://github.com/user-attachments/assets/14b43e8e-aa7f-468c-988a-3ee25853dc49" />
+<img width="1210" height="1124" alt="image" src="https://github.com/user-attachments/assets/a342d5bf-ee2e-4c0f-862c-de045e88f503" />
+<img width="1210" height="1124" alt="image" src="https://github.com/user-attachments/assets/d5a41909-e5d7-4b27-816d-c4de10065a3f" />
+
 
 ## Safety / limits
 
