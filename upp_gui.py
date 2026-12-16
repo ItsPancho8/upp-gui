@@ -291,14 +291,35 @@ THEME_ACCENTS = {
     "amd": "#e0342b",
     "nvidia": "#76b900",
     "intel": "#0a7bc2",
+    "neon": "#00e5ff",
 }
+
+# Neon is offered on the two dark bases, with slightly blue-tinted surfaces
+# so the bright cyan accent reads as a neon glow instead of plain cyan.
+THEME_NEON_BASES = {
+    "dark": {
+        "window": "#0a0c16", "panel": "#11142a", "input": "#171b35",
+        "text": "#e2f7ff", "subtle": "#8aa0c4", "border": "#2a3b66",
+        "hover": "#1c2444",
+    },
+    "amoled": {
+        "window": "#000000", "panel": "#03040c", "input": "#080b18",
+        "text": "#f0fbff", "subtle": "#7d8cab", "border": "#16233d",
+        "hover": "#0c1122",
+    },
+}
+THEME_ACCENT_BASES = {"neon": ("dark", "amoled")}
+THEME_ACCENT_TEXT = {"neon": "#02131a"}
 
 THEME_NAMES = {}
 for _base_key, _base_label in (("light", "Light"), ("dark", "Dark"),
                                ("amoled", "AMOLED Black")):
     for _accent_key, _accent_label in (
             ("neutral", ""), ("amd", "AMD"), ("nvidia", "NVIDIA"),
-            ("intel", "Intel")):
+            ("intel", "Intel"), ("neon", "Neon")):
+        if (_accent_key in THEME_ACCENT_BASES and
+                _base_key not in THEME_ACCENT_BASES[_accent_key]):
+            continue
         _key = _base_key if _accent_key == "neutral" else (
             f"{_base_key}-{_accent_key}")
         _label = _base_label + (f" - {_accent_label}" if _accent_label else "")
@@ -306,8 +327,8 @@ for _base_key, _base_label in (("light", "Light"), ("dark", "Dark"),
 THEME_ORDER = list(THEME_NAMES)
 
 
-def _ensure_check_icon():
-    """Create a white check mark used on the accent-coloured checkboxes.
+def _ensure_check_icon(color_name="#ffffff"):
+    """Create a check mark matching the accent-coloured checkboxes.
 
     Qt stylesheets do not support inline images, so the tiny PNG is cached
     under ~/.cache/upp-gui.  If it cannot be created the checkbox falls back
@@ -315,15 +336,21 @@ def _ensure_check_icon():
     """
     if QApplication.instance() is None:
         return None
-    if os.path.exists(CHECK_ICON_PATH):
-        return CHECK_ICON_PATH
+    color_name = color_name or "#ffffff"
+    if color_name.lower() == "#ffffff":
+        path = CHECK_ICON_PATH
+    else:
+        path = os.path.join(
+            ICON_CACHE_DIR, f"check-{color_name.lstrip('#')}.png")
+    if os.path.exists(path):
+        return path
     try:
-        os.makedirs(os.path.dirname(CHECK_ICON_PATH), exist_ok=True)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         pixmap = QPixmap(16, 16)
         pixmap.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pixmap)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        pen = QPen(QColor("#ffffff"))
+        pen = QPen(QColor(color_name))
         pen.setWidth(2)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
@@ -331,11 +358,11 @@ def _ensure_check_icon():
         painter.drawLine(4, 8, 7, 11)
         painter.drawLine(7, 11, 12, 5)
         painter.end()
-        if not pixmap.save(CHECK_ICON_PATH, "PNG"):
+        if not pixmap.save(path, "PNG"):
             return None
     except (OSError, RuntimeError):
         return None
-    return CHECK_ICON_PATH
+    return path
 
 
 def _ensure_arrow_icons(color_name):
@@ -475,7 +502,7 @@ QPushButton {
 }
 QPushButton:hover { background-color: @hover@; border-color: @accent@; }
 QPushButton:pressed, QPushButton:checked {
-    background-color: @accent@; color: #ffffff; border-color: @accent@;
+    background-color: @accent@; color: @accent_text@; border-color: @accent@;
 }
 QPushButton:disabled { color: @subtle@; border-color: @border@; }
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit {
@@ -514,12 +541,12 @@ QComboBox::drop-down:hover { background-color: @accent@; }
 QComboBox::down-arrow { image: url("@down@"); width: 9px; height: 9px; }
 QComboBox QAbstractItemView {
     background-color: @input@; color: @text@;
-    selection-background-color: @accent@; selection-color: #ffffff;
+    selection-background-color: @accent@; selection-color: @accent_text@;
 }
 QTreeWidget { background-color: @input@; border: 1px solid @border@; }
 QTreeWidget::item { padding: 4px; }
 QTreeWidget::item:selected {
-    background-color: @accent@; color: #ffffff;
+    background-color: @accent@; color: @accent_text@;
 }
 QCheckBox { spacing: 7px; }
 QCheckBox::indicator {
@@ -546,8 +573,11 @@ def _theme_colors(key):
     if "-" in key:
         accent_key = key.split("-", 1)[1]
     colors = dict(THEME_BASES[base_key])
+    if accent_key == "neon" and base_key in THEME_NEON_BASES:
+        colors.update(THEME_NEON_BASES[base_key])
     colors["accent"] = THEME_ACCENTS.get(accent_key,
                                          THEME_ACCENTS["neutral"])
+    colors["accent_text"] = THEME_ACCENT_TEXT.get(accent_key, "#ffffff")
     return colors
 
 
@@ -566,7 +596,7 @@ def theme_palette(key):
         QPalette.ColorRole.ToolTipBase: colors["panel"],
         QPalette.ColorRole.ToolTipText: colors["text"],
         QPalette.ColorRole.Highlight: colors["accent"],
-        QPalette.ColorRole.HighlightedText: "#ffffff",
+        QPalette.ColorRole.HighlightedText: colors["accent_text"],
         QPalette.ColorRole.PlaceholderText: colors["subtle"],
     }
     for role, value in roles.items():
@@ -590,7 +620,7 @@ def theme_stylesheet(key):
     else:
         qss = qss.replace('image: url("@up@");', "")
         qss = qss.replace('image: url("@down@");', "")
-    icon = _ensure_check_icon()
+    icon = _ensure_check_icon(colors["accent_text"])
     if icon:
         qss = qss.replace("@check@", icon.replace("\\", "/"))
     else:
@@ -1779,10 +1809,9 @@ class MainWindow(QMainWindow):
         if icon.isNull():
             icon, _path = build_app_icon()
         self.tray_icon = QSystemTrayIcon(icon, self)
-        self.tray_icon.setToolTip("upp-gui - AMD Radeon PowerPlay")
+        self.tray_icon.setToolTip(
+            "upp-gui - AMD Radeon PowerPlay (click to show or hide)")
         menu = QMenu()
-        self.tray_show_action = menu.addAction("Show upp-gui")
-        self.tray_show_action.triggered.connect(self._toggle_window_from_tray)
         apply_action = menu.addAction("Apply default profile now")
         apply_action.triggered.connect(self._autostart_apply_default)
         menu.addSeparator()
@@ -1793,25 +1822,18 @@ class MainWindow(QMainWindow):
         self.tray_icon.activated.connect(self._tray_activated)
         self.tray_icon.show()
         QApplication.setQuitOnLastWindowClosed(False)
-        self._update_tray_action()
         self.log("System tray icon started.")
         return True
 
     def _tray_activated(self, reason):
-        if reason in (QSystemTrayIcon.ActivationReason.Trigger,
-                      QSystemTrayIcon.ActivationReason.DoubleClick):
+        if reason == QSystemTrayIcon.ActivationReason.Trigger:
+            self._toggle_window_from_tray()
+        elif reason == QSystemTrayIcon.ActivationReason.DoubleClick:
             self._show_from_tray()
-
-    def _update_tray_action(self):
-        action = getattr(self, "tray_show_action", None)
-        if action is not None:
-            action.setText(
-                "Hide upp-gui" if self.isVisible() else "Show upp-gui")
 
     def _toggle_window_from_tray(self):
         if self.isVisible():
             self.hide()
-            self._update_tray_action()
             self._notify("upp-gui is still running in the system tray.")
         else:
             self._show_from_tray()
@@ -1820,7 +1842,6 @@ class MainWindow(QMainWindow):
         self.showNormal()
         self.raise_()
         self.activateWindow()
-        self._update_tray_action()
 
     def _quit_from_tray(self):
         self._quitting = True
@@ -2333,9 +2354,10 @@ class MainWindow(QMainWindow):
         tray_box.addWidget(self.close_to_tray_check)
         self._add_note(
             tray_box,
-            "The tray menu's Quit item always exits, whether this option is "
-            "checked or not. The option needs a tray icon, so it has no "
-            "effect if the desktop does not provide a system tray.")
+            "Clicking the tray icon shows or hides the window. The tray "
+            "menu's Quit item always exits, whether this option is checked "
+            "or not. The option needs a tray icon, so it has no effect if "
+            "the desktop does not provide a system tray.")
         layout.addWidget(tray)
 
         recovery = QGroupBox("If a software-boot profile causes trouble")
@@ -3774,14 +3796,6 @@ class MainWindow(QMainWindow):
         self.log_lines.append(line)
         print(line, flush=True)
 
-    def showEvent(self, event):
-        super().showEvent(event)
-        self._update_tray_action()
-
-    def hideEvent(self, event):
-        super().hideEvent(event)
-        self._update_tray_action()
-
     def closeEvent(self, event):
         if (self.tray_icon is not None and not self._quitting and
                 bool(self.settings.get("close_to_tray", True))):
@@ -3835,8 +3849,10 @@ These readings are informational; they do not change the GPU.</p>
 <h3>Themes</h3>
 <p>The <b>Theme</b> selector in the top bar offers three base palettes (Light,
 Dark and pure-black AMOLED Black) with a neutral look or an AMD, NVIDIA or
-Intel accent colour, for twelve combinations. The choice only changes colours; it is saved
-in <code>~/.local/share/upp-gui/settings.json</code> and restored next time.</p>
+Intel accent colour. Dark and AMOLED Black also have a Neon variant with a
+bright cyan accent and blue-tinted dark surfaces, for fourteen combinations
+in total. The choice only changes colours; it is saved in
+<code>~/.local/share/upp-gui/settings.json</code> and restored next time.</p>
 
 <h2>Supported GPU generations</h2>
 <table border="1" cellpadding="4" cellspacing="0">
@@ -3968,12 +3984,13 @@ once the GUI starts, using the same pkexec/sudo path as a manual apply. Test a
 profile manually before making it the software-boot profile.</p>
 
 <h3>System tray and closing the window</h3>
-<p>upp-gui creates a tray icon whenever the desktop provides a system tray. The
-<b>System tray</b> option in the Profiles / startup tab controls what the
-window's close button does. Checked, which is the default, hides the window and
-keeps the app running in the tray. Unchecked makes the close button quit
-upp-gui. The tray menu's <b>Quit</b> item always exits the app. If the desktop
-has no system tray, the close button quits directly.</p>
+<p>upp-gui creates a tray icon whenever the desktop provides a system tray.
+Clicking the tray icon shows the window when it is hidden and hides it again
+when it is open. The <b>System tray</b> option in the Profiles / startup tab
+controls what the window's close button does. Checked, which is the default,
+hides the window and keeps the app running in the tray. Unchecked makes the
+close button quit upp-gui. The tray menu's <b>Quit</b> item always exits the
+app. If the desktop has no system tray, the close button quits directly.</p>
 
 <h3>If a software-boot profile causes trouble</h3>
 <p>Boot to a text console (usually Ctrl+Alt+F3) or recovery mode and remove
